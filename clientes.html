@@ -225,7 +225,12 @@ body{background:#f1f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',
     <div class="home-sub">Inversiones · Services Management Ltd.</div>
 
     <button class="fondo-btn" onclick="openFondo('COLOMA')">
-      <span class="lbl">Inversión Flia Coloma</span>
+      <span class="lbl">Inversión Familia González Coloma</span>
+      <span class="act">Ver reporte &rarr;</span>
+    </button>
+
+    <button class="fondo-btn" onclick="openFondo('GUILLO')">
+      <span class="lbl">Inversión Guillermo · Sociedad con Bolívar</span>
       <span class="act">Ver reporte &rarr;</span>
     </button>
 
@@ -250,7 +255,7 @@ body{background:#f1f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',
       <div><div class="lbl">Resumen</div><div class="sub">Capital · Saldo pendiente</div></div>
       <span class="arr">&rarr;</span>
     </button>
-    <button class="menu-section-btn" onclick="goToSection('cronograma')">
+    <button class="menu-section-btn" id="menuBtnCronograma" onclick="goToSection('cronograma')">
       <div><div class="lbl">Cronograma</div><div class="sub">Pagos del crédito</div></div>
       <span class="arr">&rarr;</span>
     </button>
@@ -312,7 +317,7 @@ body{background:#f1f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',
           <span>Saldo pendiente</span>
           <b id="hero-saldo">—</b>
         </div>
-        <div class="row">
+        <div class="row" id="hero-fecha-row">
           <span>Fecha límite de devolución</span>
           <b id="hero-fecha">—</b>
         </div>
@@ -334,7 +339,7 @@ body{background:#f1f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',
     <div class="tab-page" id="tab-vehiculos">
       <div class="sec">
         <div class="sec-title">Inversión en vehículos</div>
-        <div class="note" style="margin-top:0;margin-bottom:14px">Los costos y ventas de los vehículos se manejan en <b>dólares canadienses (CAD)</b>, ya que se compran en Canadá. El pago del crédito y el reparto de utilidades a los inversionistas se hace en <b>dólares americanos (USD)</b>. Se muestra el equivalente en ambas monedas con una tasa de referencia de <b>1.36 CAD por cada 1 USD</b>. Es solo una referencia: la conversión real se hará con el tipo de cambio vigente el día en que se envíe el dinero.</div>
+        <div class="note" style="margin-top:0;margin-bottom:14px">Los costos y ventas de los vehículos se manejan en <b>dólares canadienses (CAD)</b>, ya que se compran en Canadá. <span id="nota-credito">El pago del crédito y el reparto</span> de utilidades a los inversionistas se hace en <b>dólares americanos (USD)</b>. Se muestra el equivalente en ambas monedas con una tasa de referencia de <b>1.36 CAD por cada 1 USD</b>. Es solo una referencia: la conversión real se hará con el tipo de cambio vigente el día en que se envíe el dinero.</div>
         <div id="autos-list"><div class="loading">Cargando…</div></div>
         <button class="btn ghost block" id="btnAddAuto" style="display:none" onclick="openAutoModal()">+ Agregar vehículo</button>
       </div>
@@ -367,7 +372,7 @@ body{background:#f1f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',
         <div class="inv-grid" id="inv-grid">
           <div class="loading">Cargando…</div>
         </div>
-        <div class="note">
+        <div class="note" id="nota-moneda">
           <b>Nota sobre la moneda:</b> el capital se recibió en dólares americanos desde Ecuador y se convirtió a dólares canadienses para la compra de vehículos. La devolución del préstamo se realiza también en dólares americanos, enviando el dinero desde Canadá.
         </div>
       </div>
@@ -395,6 +400,32 @@ body{background:#f1f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',
     <div class="modal-actions">
       <button class="btn ghost" onclick="closeLoginModal()">Cancelar</button>
       <button class="btn" onclick="doLogin()">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLAVE DEL FONDO -->
+<div class="modal-bg" id="claveModalBg">
+  <div class="modal">
+    <h3>Fondo privado</h3>
+    <label>Entra con tu clave o con Face ID</label>
+    <input type="password" inputmode="numeric" id="claveFondo" placeholder="••••" onkeydown="if(event.key==='Enter')entrarConClave()">
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="document.getElementById('claveModalBg').classList.remove('open')">Cancelar</button>
+      <button class="btn" onclick="entrarConClave()">Entrar</button>
+    </div>
+    <button class="btn ghost block" id="btnUsarFace" style="display:none" onclick="tocarFace()">Entrar con Face ID</button>
+  </div>
+</div>
+
+<!-- ACTIVAR FACE ID -->
+<div class="modal-bg" id="faceModalBg">
+  <div class="modal">
+    <h3>Entrar con Face ID</h3>
+    <p style="font-size:18px;line-height:1.5;margin-bottom:14px">¿Quieres entrar a este fondo con Face ID en este teléfono? Así no tendrás que escribir la clave.</p>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="rechazarFace()">Ahora no</button>
+      <button class="btn" onclick="activarFace()">Activar</button>
     </div>
   </div>
 </div>
@@ -468,6 +499,15 @@ function comisionMontoDe(a, pct){
 const TASA_CAMBIO_AUTOS = 1.36; // CAD por cada 1 USD — solo referencia
 // Cuota mensual del crédito en CAD: lo que realmente sale de la cuenta ($560 USD). Fija, no usa la tasa de referencia.
 const CUOTA_MENSUAL_CAD = 789.60;
+// Cuota que paga el fondo abierto (el fondo de Guillo no paga crédito).
+function cuotaCADFondo(){ return FONDOS[currentFondoId].sinCredito ? 0 : CUOTA_MENSUAL_CAD; }
+// Entre cuántos se reparte en un mes. Fondo familia: 3 hasta diciembre 2026, 4 desde enero 2027 (entra Alejandro).
+function divisorDelMes(mes){
+  const f = FONDOS[currentFondoId];
+  let n = f.divisores[0].n;
+  f.divisores.forEach(d=>{ if(mes >= d.desde) n = d.n; });
+  return n;
+}
 function cadAUsd(cad){ return (cad||0) / TASA_CAMBIO_AUTOS; }
 function fmtDual(cad, dec){
   dec = (dec===undefined)?2:dec;
@@ -484,11 +524,14 @@ function mesLabel(m){
 // Para agregar un nuevo inversionista/fondo: 1) agrega su entrada aquí, 2) agrega su botón en #homeScreen.
 const FONDOS = {
   COLOMA: {
-    nombre: 'Inversión Flia Coloma',
+    nombre: 'Inversión Familia González Coloma',
     prefix: 'INVERSION_FAMILIAR_COLOMA',
+    divisores: [{desde:'0000-00', n:3}, {desde:'2027-01', n:4}],
+    colGastos: 'N',
+    notaCapital: 'Enviado en dólares americanos: 9,180 USD de la familia + 3,000 USD de Alejandro',
     seed: {
-      capitalUSD: 9180,
-      capitalCADReal: 12319.05,
+      capitalUSD: 12180,
+      capitalCADReal: 16282.05,
       tasaReferencia: 1.35,
       fechaLimite: '2027-12-15',
       cuotaMensualUSD: 560,
@@ -496,9 +539,10 @@ const FONDOS = {
               '2027-01','2027-02','2027-03','2027-04','2027-05','2027-06',
               '2027-07','2027-08','2027-09','2027-10','2027-11','2027-12'],
       inversionistas: [
-        {nombre:'Zoila Coloma', usd:3060, cad:4131},
-        {nombre:'Guillo G.', usd:3060, cad:4131},
-        {nombre:'Bolívar G.', usd:3060, cad:4131}
+        {nombre:'Zoila Coloma', usd:3060, cad:4106.35},
+        {nombre:'Guillo G.', usd:3060, cad:4106.35},
+        {nombre:'Bolívar G.', usd:3060, cad:4106.35},
+        {nombre:'Alejandro', usd:3000, cad:3963}
       ],
       transferencias: [
         {persona:'Guillo G.', monto:2900},
@@ -509,13 +553,45 @@ const FONDOS = {
         {persona:'Bolívar G. (tarjeta)', monto:650},
         {persona:'Bolívar G. (tarjeta)', monto:300},
         {persona:'Bolívar G. (tarjeta)', monto:250},
-        {persona:'Bolívar G. (tarjeta)', monto:2000}
+        {persona:'Bolívar G. (tarjeta)', monto:2000},
+        {persona:'Alejandro', monto:300},
+        {persona:'Alejandro', monto:600},
+        {persona:'Alejandro', monto:1000},
+        {persona:'Alejandro', monto:1100}
       ],
       autoSeed: { id:'rogue2018', data:{
         nombre: '2018 Nissan Rogue', vin:'', fechaCompra:'2026-06-25',
         costoTotal: 9515, gstPagado: 475, comisionPct: 0, ventaReal: 0, ventaFecha: '',
         estado:'En Preparación', fotos:[]
       }}
+    }
+  },
+  GUILLO: {
+    nombre: 'Inversión Guillermo · Sociedad con Bolívar',
+    prefix: 'INVERSION_GUILLO_5050',
+    sinCredito: true,
+    claveHash: '85d05db088e6547f46b9cf3be1598a75b8ececaecaae8b19a8e6b6135656e038', // huella de la clave, no la clave misma
+    divisores: [{desde:'0000-00', n:2}],
+    colGastos: 'P',
+    notaCapital: 'Enviado en dólares americanos por Guillo',
+    notaMoneda: '<b>Cómo funciona este fondo:</b> Guillo pone el capital y Bolívar pone el trabajo y la infraestructura. De cada carro vendido se descuenta la comisión de la empresa y la parte de los gastos administrativos del mes que le toca a este fondo. La ganancia que queda se reparte 50% para Guillo y 50% para Bolívar.',
+    seed: {
+      capitalUSD: 2093.94,
+      capitalCADReal: 2764,
+      tasaReferencia: 1.32,
+      fechaLimite: '',
+      cuotaMensualUSD: 0,
+      meses: ['2026-12',
+              '2027-01','2027-02','2027-03','2027-04','2027-05','2027-06',
+              '2027-07','2027-08','2027-09','2027-10','2027-11','2027-12'],
+      inversionistas: [
+        {nombre:'Guillo G.', usd:2093.94, cad:2764, etiqueta:'Pone el capital · 50% de la ganancia'},
+        {nombre:'Bolívar G.', usd:0, cad:0, sinCapital:true, etiqueta:'Trabajo e infraestructura · 50% de la ganancia'}
+      ],
+      transferencias: [
+        {persona:'Guillo G.', monto:2000},
+        {persona:'Guillo G.', monto:93.94}
+      ]
     }
   }
   // Próximo fondo se agrega aquí con su propia clave, prefix y seed.
@@ -584,6 +660,7 @@ const ADMIN_TIMEOUT_MS = 5*60*1000; // 5 minutos de inactividad antes de cerrar 
 function col(){ return FONDOS[currentFondoId].prefix; }
 function colAutos(){ return FONDOS[currentFondoId].prefix + '_AUTOS'; }
 function fmt(n, dec){ dec=(dec===undefined)?0:dec; return '$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+function fmtC(n){ return fmt(n, Number.isInteger(Number(n)) ? 0 : 2); }
 function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
 // Convierte lo escrito en una casilla de dinero a número.
 // Vacío -> 0. Texto que no es número -> NaN (para poder avisar).
@@ -636,12 +713,89 @@ function reiniciarAdminTimer(){
   document.addEventListener(evt, reiniciarAdminTimer, {passive:true});
 });
 
+let notaMonedaBase = '';
+// ===== CLAVE POR FONDO =====
+// Un fondo con claveHash pide entrar cada vez: con la clave o con Face ID, cualquiera de las dos.
+let fondoPorAbrir = null;
+function fondoAutorizado(id){
+  // La clave actual ya se escribió bien alguna vez en este teléfono (si se cambia la clave, Face ID se vuelve a activar).
+  const h = FONDOS[id].claveHash;
+  try{ return localStorage.getItem('livarkar_clave_'+id) === h; }catch(e){ return false; }
+}
+async function entrarConClave(){
+  const id = fondoPorAbrir, val = document.getElementById('claveFondo').value.trim();
+  if(!id || !val) return;
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('livarkar-'+val));
+  const h = Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(h !== FONDOS[id].claveHash && val !== ADMIN_PASSWORD){ showToast('Clave incorrecta'); return; }
+  if(!fondoAutorizado(id)){ try{ localStorage.removeItem('livarkar_face_'+id); localStorage.setItem('livarkar_clave_'+id, FONDOS[id].claveHash); }catch(e){} }
+  document.getElementById('claveModalBg').classList.remove('open');
+  mostrarFondo(id);
+  if(!faceActivo(id) && (quiereFace || !faceRechazado(id)) && await faceDisponible()) document.getElementById('faceModalBg').classList.add('open');
+}
+// ===== FACE ID / HUELLA (función propia del teléfono, vía WebAuthn) =====
+let quiereFace = false;
+function faceActivo(id){ return fondoAutorizado(id) && !!faceGuardado(id); }
+function faceRechazado(id){ try{ return localStorage.getItem('livarkar_faceno_'+id) === '1'; }catch(e){ return false; } }
+function tocarFace(){
+  if(faceActivo(fondoPorAbrir)){ entrarConFace(fondoPorAbrir); return; }
+  quiereFace = true;
+  showToast('Escribe la clave una vez y luego activa Face ID');
+  document.getElementById('claveFondo').focus();
+}
+function faceGuardado(id){ try{ return localStorage.getItem('livarkar_face_'+id); }catch(e){ return null; } }
+async function faceDisponible(){
+  try{ return !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); }
+  catch(e){ return false; }
+}
+function cerrarFace(){ document.getElementById('faceModalBg').classList.remove('open'); }
+function rechazarFace(){ try{ localStorage.setItem('livarkar_faceno_'+fondoPorAbrir,'1'); }catch(e){} cerrarFace(); }
+async function activarFace(){
+  const id = fondoPorAbrir, az = n => crypto.getRandomValues(new Uint8Array(n));
+  try{
+    const c = await navigator.credentials.create({ publicKey:{
+      challenge: az(32), rp:{ name:'LIVARKAR Inversiones' },
+      user:{ id: az(16), name: FONDOS[id].nombre, displayName: FONDOS[id].nombre },
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{ authenticatorAttachment:'platform', userVerification:'required' }, timeout:60000 }});
+    localStorage.setItem('livarkar_face_'+id, btoa(String.fromCharCode(...new Uint8Array(c.rawId))));
+    showToast('Face ID activado');
+  }catch(e){ console.error(e); showToast('No se activó Face ID. Puedes seguir entrando con la clave'); }
+  cerrarFace();
+}
+async function entrarConFace(id){
+  try{
+    await navigator.credentials.get({ publicKey:{
+      challenge: crypto.getRandomValues(new Uint8Array(32)), userVerification:'required', timeout:60000,
+      allowCredentials:[{ type:'public-key', id: Uint8Array.from(atob(faceGuardado(id)), c=>c.charCodeAt(0)), transports:['internal'] }] }});
+    document.getElementById('claveModalBg').classList.remove('open');
+    mostrarFondo(id);
+  }catch(e){ console.error(e); showToast('No se pudo con Face ID. Escribe la clave'); }
+}
 function openFondo(id){
+  if(!FONDOS[id].claveHash || adminMode){ mostrarFondo(id); return; }
+  pedirClave(id);
+}
+function pedirClave(id){
+  fondoPorAbrir = id;
+  quiereFace = false;
+  const activo = faceActivo(id);
+  document.getElementById('btnUsarFace').style.display = activo ? 'block' : 'none';
+  if(!activo) faceDisponible().then(ok=>{ if(ok) document.getElementById('btnUsarFace').style.display = 'block'; });
+  document.getElementById('claveFondo').value = '';
+  document.getElementById('claveModalBg').classList.add('open');
+  if(!activo) setTimeout(()=>document.getElementById('claveFondo').focus(),100);
+}
+function mostrarFondo(id){
   currentFondoId = id;
   document.getElementById('homeScreen').style.display='none';
   document.getElementById('fondoScreen').style.display='none';
   document.getElementById('fondoMenuScreen').style.display='block';
   document.getElementById('fondoMenuTitle').textContent = FONDOS[id].nombre.toUpperCase();
+  document.getElementById('menuBtnCronograma').style.display = FONDOS[id].sinCredito ? 'none' : '';
+  document.getElementById('nota-credito').textContent = FONDOS[id].sinCredito ? 'El reparto' : 'El pago del crédito y el reparto';
+  if(!notaMonedaBase) notaMonedaBase = document.getElementById('nota-moneda').innerHTML;
+  document.getElementById('nota-moneda').innerHTML = FONDOS[id].notaMoneda || notaMonedaBase;
   location.hash = id+'/menu';
   if(firebaseReady){ initApp(); } else { pendingOpenId = id; }
 }
@@ -770,11 +924,11 @@ function updateAdminUI(){
 })();
 
 // ================= SEED / SINCRONIZACION =================
-async function ensureSeedData(){
-  const seed = FONDOS[currentFondoId].seed;
+async function ensureSeedData(id){
+  const seed = FONDOS[id].seed, cPrin = FONDOS[id].prefix, cAutos = cPrin + '_AUTOS';
   // 'resumen' es información de referencia fija (sin UI de edición) — se mantiene siempre
   // sincronizada con estos valores para evitar datos desactualizados.
-  await db.collection(col()).doc('resumen').set({
+  await db.collection(cPrin).doc('resumen').set({
     capitalUSD: seed.capitalUSD,
     capitalCADReal: seed.capitalCADReal,
     tasaReferencia: seed.tasaReferencia,
@@ -783,7 +937,7 @@ async function ensureSeedData(){
     transferencias: seed.transferencias
   });
 
-  const refC = db.collection(col()).doc('credito');
+  const refC = db.collection(cPrin).doc('credito');
   const snapC = await refC.get();
   if(!snapC.exists){
     const pagos = {};
@@ -800,29 +954,37 @@ async function ensureSeedData(){
       await refC.update(upd);
     }
   }
-  const autosSnap = await db.collection(colAutos()).limit(1).get();
+  const autosSnap = await db.collection(cAutos).limit(1).get();
   if(autosSnap.empty && seed.autoSeed){
-    await db.collection(colAutos()).doc(seed.autoSeed.id).set(seed.autoSeed.data);
+    await db.collection(cAutos).doc(seed.autoSeed.id).set(seed.autoSeed.data);
   }
 }
 
+let cargaNum = 0;
 async function initApp(){
+  const id = currentFondoId, miCarga = ++cargaNum;
+  const vigente = () => miCarga === cargaNum;
   unsubscribers.forEach(u=>u());
   unsubscribers = [];
-  resumenData = null; creditoData = null; autosCache = [];
+  creditoData = null; autosCache = [];
+  // Los datos fijos salen de este archivo: una versión vieja guardada en otro teléfono no puede cambiarlos.
+  resumenData = FONDOS[id].seed;
+  renderResumen();
+  renderTransferencias();
+  renderBadges();
+  ['autos-list','sim-result','cron-list'].forEach(x=>{ document.getElementById(x).innerHTML = '<div class="loading">Cargando…</div>'; });
+  document.getElementById('sim-table').innerHTML = '';
   try{
-    await ensureSeedData();
-    unsubscribers.push(db.collection(col()).doc('resumen').onSnapshot(doc=>{
-      resumenData = doc.data();
-      renderResumen();
-      renderTransferencias();
-    }));
+    await ensureSeedData(id);
+    if(!vigente()) return;
     unsubscribers.push(db.collection(col()).doc('credito').onSnapshot(doc=>{
+      if(!vigente()) return;
       creditoData = doc.data();
       renderCronograma();
       renderSimulador();
     }));
     unsubscribers.push(db.collection(colAutos()).onSnapshot(snap=>{
+      if(!vigente()) return;
       autosCache = [];
       snap.forEach(d=>autosCache.push(Object.assign({id:d.id}, d.data())));
       renderAutos();
@@ -839,12 +1001,13 @@ async function initApp(){
 // ================= RESUMEN =================
 function renderResumen(){
   if(!resumenData) return;
-  document.getElementById('hero-usd').textContent = fmt(resumenData.capitalUSD)+' USD';
+  document.getElementById('hero-usd').textContent = fmtC(resumenData.capitalUSD)+' USD';
   document.getElementById('hero-cad').textContent = fmt(resumenData.capitalCADReal,2)+' CAD';
-  document.getElementById('hero-rate').textContent = 'Tasa de cambio de referencia: '+resumenData.tasaReferencia+' CAD por cada USD';
-  document.getElementById('hero-saldo').textContent = fmt(resumenData.capitalUSD)+' USD / '+fmt(resumenData.capitalCADReal,2)+' CAD';
+  document.getElementById('hero-rate').textContent = FONDOS[currentFondoId].notaCapital;
+  document.getElementById('hero-saldo').textContent = fmtC(resumenData.capitalUSD)+' USD / '+fmt(resumenData.capitalCADReal,2)+' CAD';
+  document.getElementById('hero-fecha-row').style.display = resumenData.fechaLimite ? '' : 'none';
   const f = new Date(resumenData.fechaLimite+'T00:00:00');
-  document.getElementById('hero-fecha').textContent = f.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('hero-fecha').textContent = !resumenData.fechaLimite ? '' : f.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
 
   const grid = document.getElementById('inv-grid');
   grid.innerHTML='';
@@ -853,11 +1016,11 @@ function renderResumen(){
     grid.innerHTML += `<div class="inv-card">
       <div class="inv-card-left">
         <div class="nm">${inv.nombre}</div>
-        <div class="pct">${pct}% del fondo</div>
+        <div class="pct">${inv.etiqueta || (pct+'% del fondo')}</div>
       </div>
       <div class="inv-card-right">
-        <div class="usd">${fmt(inv.usd)} USD</div>
-        <div class="cad">${fmt(inv.cad)} CAD</div>
+        ${inv.sinCapital ? '' : `<div class="usd">${inv.aprox?'≈ ':''}${fmtC(inv.usd)} USD</div>
+        <div class="cad">${fmtC(inv.cad)} CAD</div>`}
       </div>
     </div>`;
   });
@@ -877,8 +1040,7 @@ function setCronAnio(a){ cronAnio = a; renderCronograma(); }
 
 function renderCronograma(){
   if(!creditoData) return;
-  const cuotaPersonal = (creditoData.cuotaMensualUSD/3);
-  document.getElementById('cronograma-sub').textContent = `$${creditoData.cuotaMensualUSD} USD/mes total · $${cuotaPersonal.toFixed(2)} USD/mes por inversionista`;
+  const cuotaDe = m => creditoData.cuotaMensualUSD/divisorDelMes(m);
 
   const meses = (creditoData.meses || []).slice().sort();
   const pagos = creditoData.pagos || {};
@@ -891,6 +1053,8 @@ function renderCronograma(){
     cronAnio = anios.includes(anioHoy) ? anioHoy : (anios[0] || null);
   }
   const mesesAnio = meses.filter(m=>m.slice(0,4) === cronAnio);
+  const mRef = mesesAnio[0] || '2026-07';
+  document.getElementById('cronograma-sub').textContent = `$${creditoData.cuotaMensualUSD} USD/mes total · $${cuotaDe(mRef).toFixed(2)} USD/mes por inversionista (entre ${divisorDelMes(mRef)})`;
   const pagadosAnio = mesesAnio.filter(m=>pagos[m]).length;
   document.getElementById('cron-label').textContent = `${pagados} de ${meses.length} meses pagados en total · ${cronAnio||''}: ${pagadosAnio} de ${mesesAnio.length}`;
 
@@ -907,7 +1071,7 @@ function renderCronograma(){
     html += `<div class="mes-row">
       <div class="mes-info">
         <div class="mes-nombre">${mesLabel(m)}</div>
-        <div class="mes-cuota">Cuota: $${cuotaPersonal.toFixed(2)} USD por inversionista</div>
+        <div class="mes-cuota">Cuota: $${cuotaDe(m).toFixed(2)} USD por inversionista</div>
         ${resumenMesHtml(m)}
       </div>
       <div class="mes-check">${checkHtml}</div>
@@ -1220,7 +1384,7 @@ function mesesDisponibles(){
   const ventaMeses = autosCache
     .filter(a=>a.ventaReal>0 && a.ventaFecha)
     .map(a=>a.ventaFecha.slice(0,7));
-  return Array.from(new Set(['2026-06', ...base, ...ventaMeses])).sort();
+  return Array.from(new Set([...(FONDOS[currentFondoId].sinCredito ? [] : ['2026-06']), ...base, ...ventaMeses])).sort();
 }
 
 // Reparto que deciden los inversionistas para un mes (CAD por inversionista).
@@ -1237,22 +1401,24 @@ function gastosAdminDelMes(mes){
 // Cálculo completo del mes, en CAD: utilidad - cuota - gastos administrativos = excedente; excedente - reparto = se guarda.
 function cuentaDelMes(mes){
   const u = utilidadDelMes(mes);
-  const cuotaCAD = CUOTA_MENSUAL_CAD;
+  const cuotaCAD = cuotaCADFondo();
+  const n = divisorDelMes(mes);
   const gastos = gastosAdminDelMes(mes);
   const antesDeGastos = u.total - cuotaCAD;
   const excedente = Math.max(0, u.total - cuotaCAD - gastos);
   const guardado = repartoDelMes(mes);
   // Si no se escribió un valor para el mes, se distribuye todo el excedente en partes iguales (como funcionaba antes).
-  const rep = guardado !== null ? guardado : (excedente > 0 ? excedente/3 : null);
-  const repTotal = rep !== null ? rep*3 : 0;
-  return { util:u.total, utilUSD:u.totalUSD, bruta:u.bruta, comision:u.comision, detalle:u.detalle,
+  const rep = guardado !== null ? guardado : (excedente > 0 ? excedente/n : null);
+  const repTotal = rep !== null ? rep*n : 0;
+  return { n, util:u.total, utilUSD:u.totalUSD, bruta:u.bruta, comision:u.comision, detalle:u.detalle,
            cuotaCAD, gastos, antesDeGastos, excedente, rep, guardado, repTotal, guarda: excedente - repTotal };
 }
 
 function renderSimulador(){
   if(!creditoData) return;
   const cuota = creditoData.cuotaMensualUSD || 0;
-  document.getElementById('util-sub').textContent = `Primero se cubre la cuota del crédito (${fmt(CUOTA_MENSUAL_CAD,2)} CAD = $${cuota} USD/mes) y los gastos administrativos del mes (arriendo, seguro). Del excedente se asigna un valor a cada inversionista; el resto se destina a devolución de dinero gastado, se guarda o se reinvierte. Los vehículos se registran en CAD. Los valores en USD usan una tasa de referencia de ${TASA_CAMBIO_AUTOS} CAD por USD; la conversión real se hará con el tipo de cambio vigente el día en que se envíe el dinero.`;
+  const sinCredito = !!FONDOS[currentFondoId].sinCredito;
+  document.getElementById('util-sub').textContent = sinCredito ? `De la utilidad de cada mes se descuenta la parte de los gastos administrativos (arriendo, seguro) que le toca a este fondo. Lo que queda se reparte 50% para Guillo y 50% para Bolívar. Los vehículos se registran en CAD. Los valores en USD usan una tasa de referencia de ${TASA_CAMBIO_AUTOS} CAD por USD; la conversión real se hará con el tipo de cambio vigente el día en que se envíe el dinero.` : `Primero se cubre la cuota del crédito (${fmt(CUOTA_MENSUAL_CAD,2)} CAD = $${cuota} USD/mes) y los gastos administrativos del mes (arriendo, seguro). Del excedente se asigna un valor a cada inversionista; el resto se destina a devolución de dinero gastado, se guarda o se reinvierte. Los vehículos se registran en CAD. Los valores en USD usan una tasa de referencia de ${TASA_CAMBIO_AUTOS} CAD por USD; la conversión real se hará con el tipo de cambio vigente el día en que se envíe el dinero.`;
 
   const sel = document.getElementById('sim-mes');
   const meses = mesesDisponibles();
@@ -1288,19 +1454,19 @@ function renderSimulador(){
   let repartoHtml;
   if(c.rep !== null){
     repartoHtml = `
-    <div class="sim-row"><span class="lbl">Valor para cada inversionista</span><b class="val pos">${fmtDual(c.rep)}</b></div>
-    <div class="sim-row"><span class="lbl">Total para los tres inversionistas</span><b class="val">${fmtDual(c.repTotal)}</b></div>
+    <div class="sim-row"><span class="lbl">${sinCredito ? 'Para cada uno (50% Guillo · 50% Bolívar)' : 'Valor para cada inversionista'}</span><b class="val pos">${fmtDual(c.rep)}</b></div>
+    <div class="sim-row"><span class="lbl">${sinCredito ? 'Total repartido (Guillo + Bolívar)' : 'Total para los '+(c.n===3?'tres':'cuatro')+' inversionistas'}</span><b class="val">${fmtDual(c.repTotal)}</b></div>
     ${c.guardado !== null ? `<div class="sim-row tot"><span class="lbl">Devolución de dinero gastado / Se guarda / Reinversión</span><b class="val">${fmtDual(c.guarda)}</b></div>` : ''}
     ${c.guarda < -0.005 ? '<div class="sim-row"><span style="color:#b45309">Los valores asignados son mayores que el excedente del mes</span></div>' : ''}`;
   } else {
     repartoHtml = `
-    <div class="sim-row"><span class="lbl">Valor para cada inversionista</span><b class="val">Por definir</b></div>
-    ${c.excedente>0 ? `<div class="sim-row"><span class="lbl" style="color:#555">Máximo posible si se distribuye todo</span><span class="val">${fmtDual(c.excedente/3)}</span></div>` : ''}`;
+    <div class="sim-row"><span class="lbl">${sinCredito ? 'Para cada uno (50% Guillo · 50% Bolívar)' : 'Valor para cada inversionista'}</span><b class="val">Por definir</b></div>
+    ${c.excedente>0 ? `<div class="sim-row"><span class="lbl" style="color:#555">Máximo posible si se distribuye todo</span><span class="val">${fmtDual(c.excedente/c.n)}</span></div>` : ''}`;
   }
 
   const gastosVal = gastosAdminDelMes(mesActivo);
   const adminRepHtml = adminMode ? `<div class="rep-edit">
-      <label for="gastos-input">Gastos administrativos — ${mesLabel(mesActivo)} (arriendo, seguro) (CAD $)</label>
+      <label for="gastos-input">Gastos administrativos — ${mesLabel(mesActivo)} (CAD $). Solo la parte de este fondo: hoja, Préstamos Capital, Tabla 2, columna ${FONDOS[currentFondoId].colGastos}</label>
       <input type="text" inputmode="decimal" id="gastos-input" placeholder="Ej: 500 — vacío = sin gastos" value="${gastosVal>0?gastosVal:''}">
       <label for="rep-input">Valor para cada inversionista — ${mesLabel(mesActivo)} (CAD $)</label>
       <input type="text" inputmode="decimal" id="rep-input" placeholder="Ej: 130 — vacío = se distribuye todo" value="${c.guardado!==null?c.guardado:''}">
@@ -1311,10 +1477,10 @@ function renderSimulador(){
     ${detalleHtml}
     ${comisionHtml}
     <div class="sim-row"><span class="lbl">Utilidad del mes (${mesLabel(mesActivo)})</span><b class="val">${fmtDual(c.util)}</b></div>
-    <div class="sim-row"><span class="lbl">Cuota del crédito</span><span class="val neg"><span class="dual-cad">- ${fmt(c.cuotaCAD,2)} CAD</span><span class="dual-usd">cuota de $${cuota} USD</span></span></div>
+    ${sinCredito ? '' : `<div class="sim-row"><span class="lbl">Cuota del crédito</span><span class="val neg"><span class="dual-cad">- ${fmt(c.cuotaCAD,2)} CAD</span><span class="dual-usd">cuota de $${cuota} USD</span></span></div>`}
     ${c.gastos > 0 ? `<div class="sim-row"><span class="lbl">Gastos administrativos (arriendo, seguro)</span><span class="val neg">${neg(c.gastos)}</span></div>` : ''}
     <div class="sim-row tot"><span class="lbl">Excedente</span><span class="val ${c.excedente>0?'pos':''}">${fmtDual(c.excedente)}</span></div>
-    ${(c.util>0 && (c.util - c.cuotaCAD - c.gastos) < 0) ? '<div class="sim-row"><span style="color:#b45309">La utilidad del mes no alcanza para cubrir la cuota y los gastos</span></div>' : ''}
+    ${(c.util>0 && (c.util - c.cuotaCAD - c.gastos) < 0) ? '<div class="sim-row"><span style="color:#b45309">La utilidad del mes no alcanza para cubrir '+(sinCredito?'los gastos':'la cuota y los gastos')+'</span></div>' : ''}
     ${repartoHtml}
     ${adminRepHtml}
   `;
@@ -1353,19 +1519,22 @@ function renderTransferencias(){
   if(!resumenData) return;
   const transf = resumenData.transferencias || [];
   const grupos = {};
-  transf.forEach(t=>{ (grupos[t.persona] = grupos[t.persona]||[]).push(t.monto); });
+  transf.forEach(t=>{ (grupos[t.persona] = grupos[t.persona]||[]).push(t); });
+  // Suma por moneda: unas transferencias están en USD y otras en CAD.
+  const sumaTxt = lista => ['USD','CAD'].map(mon=>{
+    const v = lista.filter(t=>(t.moneda||'USD')===mon).reduce((a,t)=>a+t.monto,0);
+    return v ? fmtC(v)+' '+mon : '';
+  }).filter(Boolean).join(' + ');
 
   let html='';
   Object.keys(grupos).forEach(persona=>{
-    const montos = grupos[persona];
-    const total = montos.reduce((a,b)=>a+b,0);
+    const items = grupos[persona];
     html += `<div class="transf-group">
-      <div class="transf-group-title">${persona} — ${montos.length} transferencia${montos.length>1?'s':''}</div>`;
-    montos.forEach(m=>{ html += `<div class="transf-item"><span>USD</span><span>${fmt(m)}</span></div>`; });
-    html += `<div class="transf-total"><span>Subtotal ${persona}</span><span>${fmt(total)} USD</span></div></div>`;
+      <div class="transf-group-title">${persona} — ${items.length} transferencia${items.length>1?'s':''}</div>`;
+    items.forEach(t=>{ html += `<div class="transf-item"><span>${t.moneda||'USD'}</span><span>${fmtC(t.monto)}</span></div>`; });
+    html += `<div class="transf-total"><span>Subtotal ${persona}</span><span>${sumaTxt(items)}</span></div></div>`;
   });
-  const totalGeneral = transf.reduce((a,t)=>a+t.monto,0);
-  html += `<div class="transf-total" style="font-size:18px;color:#1E293B"><span>TOTAL</span><span>${fmt(totalGeneral)} USD</span></div>`;
+  html += `<div class="transf-total" style="font-size:18px;color:#1E293B"><span>TOTAL</span><span>${sumaTxt(transf)}</span></div>`;
   document.getElementById('transf-list').innerHTML = html;
 }
 
