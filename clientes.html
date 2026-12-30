@@ -378,11 +378,15 @@ body{background:#f1f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',
       </div>
       <div class="sec">
         <div class="sec-toggle" onclick="toggleTransferencias()">
-          <div class="sec-title" style="margin-bottom:0">Detalle de transferencias reales</div>
+          <div class="sec-title" id="transf-titulo" style="margin-bottom:0">Detalle de transferencias reales</div>
           <span class="arrow" id="transf-arrow">+</span>
         </div>
         <div id="transf-list" style="display:none">
           <div class="loading">Cargando…</div>
+        </div>
+        <div id="aporte-admin" style="display:none">
+          <button class="btn ghost block" onclick="openAporteModal()">+ Agregar aporte</button>
+          <div id="aporte-hoja" style="font-size:16px;line-height:1.5;color:#444;margin-top:12px"></div>
         </div>
       </div>
     </div>
@@ -427,6 +431,36 @@ body{background:#f1f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',
       <button class="btn ghost" onclick="rechazarFace()">Ahora no</button>
       <button class="btn" onclick="activarFace()">Activar</button>
     </div>
+  </div>
+</div>
+
+<!-- APORTE MODAL -->
+<div class="modal-bg" id="aporteModalBg">
+  <div class="modal">
+    <h3 id="aporteModalTitle">Agregar aporte</h3>
+    <input type="hidden" id="aporteId">
+    <label>Fecha</label>
+    <input type="date" id="aporteFecha">
+    <label>Motivo</label>
+    <select id="aporteMotivo">
+      <option>Transferencia</option>
+      <option>Cruce de utilidades</option>
+      <option>Cruce con la cuota del banco</option>
+      <option>Cruce por envío de dinero</option>
+      <option>Otro aporte</option>
+    </select>
+    <label>Nota (opcional)</label>
+    <input type="text" id="aporteNota" placeholder="Ej: Guillo y Zoila">
+    <label>Monto en CAD $</label>
+    <input type="text" inputmode="decimal" id="aporteCad" placeholder="0.00">
+    <label>Monto en USD $</label>
+    <input type="text" inputmode="decimal" id="aporteUsd" placeholder="0.00">
+    <div style="font-size:15px;line-height:1.5;color:#555;margin-bottom:12px">Si solo sabes uno de los dos, deja el otro vacío: se calcula a 1.36 CAD por USD.</div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeAporteModal()">Cancelar</button>
+      <button class="btn" id="btnSaveAporte" onclick="guardarAporte()">Guardar</button>
+    </div>
+    <button class="btn ghost block" id="btnBorrarAporte" style="display:none;color:#dc2626;border-color:#dc2626" onclick="borrarAporte()">Borrar este aporte</button>
   </div>
 </div>
 
@@ -528,10 +562,10 @@ const FONDOS = {
     prefix: 'INVERSION_FAMILIAR_COLOMA',
     divisores: [{desde:'0000-00', n:3}, {desde:'2027-01', n:4}],
     colGastos: 'N',
-    notaCapital: 'Enviado en dólares americanos: 9,180 USD de la familia + 3,000 USD de Alejandro',
+    notaCapital: 'Enviado en dólares americanos: 9,180 USD de la familia + 3,060 USD de Alejandro. Los CAD usan el mismo cambio promedio para los cuatro',
     seed: {
-      capitalUSD: 12180,
-      capitalCADReal: 16282.05,
+      capitalUSD: 12240,
+      capitalCADReal: 16425.40,
       tasaReferencia: 1.35,
       fechaLimite: '2027-12-15',
       cuotaMensualUSD: 560,
@@ -542,7 +576,7 @@ const FONDOS = {
         {nombre:'Zoila Coloma', usd:3060, cad:4106.35},
         {nombre:'Guillo G.', usd:3060, cad:4106.35},
         {nombre:'Bolívar G.', usd:3060, cad:4106.35},
-        {nombre:'Alejandro', usd:3000, cad:3963}
+        {nombre:'Alejandro', usd:3060, cad:4106.35}
       ],
       transferencias: [
         {persona:'Guillo G.', monto:2900},
@@ -557,7 +591,7 @@ const FONDOS = {
         {persona:'Alejandro', monto:300},
         {persona:'Alejandro', monto:600},
         {persona:'Alejandro', monto:1000},
-        {persona:'Alejandro', monto:1100}
+        {persona:'Alejandro', monto:1160}
       ],
       autoSeed: { id:'rogue2018', data:{
         nombre: '2018 Nissan Rogue', vin:'', fechaCompra:'2026-06-25',
@@ -573,11 +607,13 @@ const FONDOS = {
     claveHash: '85d05db088e6547f46b9cf3be1598a75b8ececaecaae8b19a8e6b6135656e038', // huella de la clave, no la clave misma
     divisores: [{desde:'0000-00', n:2}],
     colGastos: 'P',
-    notaCapital: 'Enviado en dólares americanos por Guillo: de su transferencia de 2,000 USD, 1,100 completaron los 3,000 de Alejandro y 900 abrieron este fondo; luego envió 1,274 USD. Total 2,174 USD',
+    tituloAportes: 'Detalle de aportes',
+    aportesEditables: true, // en modo edición aparece el botón + Agregar aporte
+    notaCapital: 'Enviado en dólares americanos por Guillo: de su transferencia de 2,000 USD, 1,160 completaron los 3,060 de Alejandro y 840 abrieron este fondo; luego envió 1,274 USD, y aportó 302.40 USD por cruce de utilidades de Guillo y Zoila (151.20 cada uno). El detalle completo está en Transferencias',
     notaMoneda: '<b>Cómo funciona este fondo:</b> Guillo pone el capital y Bolívar pone el trabajo y la infraestructura. De cada carro vendido se descuenta la comisión de la empresa y la parte de los gastos administrativos del mes que le toca a este fondo. La ganancia que queda se reparte 50% para Guillo y 50% para Bolívar.',
     seed: {
-      capitalUSD: 2174,
-      capitalCADReal: 2871,
+      capitalUSD: 2416.40,
+      capitalCADReal: 3203,
       tasaReferencia: 1.32,
       fechaLimite: '',
       cuotaMensualUSD: 0,
@@ -585,12 +621,14 @@ const FONDOS = {
               '2027-01','2027-02','2027-03','2027-04','2027-05','2027-06',
               '2027-07','2027-08','2027-09','2027-10','2027-11','2027-12'],
       inversionistas: [
-        {nombre:'Guillo G.', usd:2174, cad:2871, etiqueta:'Pone el capital · 50% de la ganancia'},
+        {nombre:'Guillo G.', usd:2416.40, cad:3203, etiqueta:'Pone el capital · 50% de la ganancia'},
         {nombre:'Bolívar G.', usd:0, cad:0, sinCapital:true, etiqueta:'Trabajo e infraestructura · 50% de la ganancia'}
       ],
       transferencias: [
-        {persona:'Guillo G.', monto:900},
-        {persona:'Guillo G.', monto:1274}
+        {persona:'Guillo G.', monto:840, concepto:'Transferencia'},
+        {persona:'Guillo G.', monto:1274, concepto:'Transferencia'},
+        {persona:'Guillo G.', monto:302.40, concepto:'Cruce de utilidades (Guillo y Zoila) · 30 dic 2026'}
+        // Los próximos aportes se anotan desde la app, con el botón + Agregar aporte.
       ]
     }
   }
@@ -968,7 +1006,7 @@ async function initApp(){
   unsubscribers = [];
   creditoData = null; autosCache = [];
   // Los datos fijos salen de este archivo: una versión vieja guardada en otro teléfono no puede cambiarlos.
-  resumenData = FONDOS[id].seed;
+  resumenData = resumenConAportes();
   renderResumen();
   renderTransferencias();
   renderBadges();
@@ -980,6 +1018,7 @@ async function initApp(){
     unsubscribers.push(db.collection(col()).doc('credito').onSnapshot(doc=>{
       if(!vigente()) return;
       creditoData = doc.data();
+      if(FONDOS[id].aportesEditables){ resumenData = resumenConAportes(); renderResumen(); renderTransferencias(); }
       renderCronograma();
       renderSimulador();
     }));
@@ -1514,10 +1553,85 @@ async function guardarCuentaMes(mes){
 }
 document.getElementById('sim-mes').addEventListener('change', renderSimulador);
 
+// ================= APORTES ANOTADOS DESDE LA APP =================
+// Se guardan en el documento 'credito' del fondo, campo aportes[id]. Se suman a los aportes fijos de este archivo.
+const red2 = n => Math.round((n + Number.EPSILON)*100)/100;
+function listaAportes(){
+  const m = (creditoData && creditoData.aportes) || {};
+  return Object.keys(m).map(id=>Object.assign({id}, m[id])).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'') || a.id.localeCompare(b.id));
+}
+function fechaCorta(f){ return f ? new Date(f+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}) : ''; }
+function resumenConAportes(){
+  const f = FONDOS[currentFondoId], seed = f.seed;
+  if(!f.aportesEditables) return seed;
+  const ap = listaAportes();
+  const usd = ap.reduce((t,a)=>t+(a.usd||0),0), cad = ap.reduce((t,a)=>t+(a.cad||0),0);
+  return Object.assign({}, seed, {
+    capitalUSD: red2(seed.capitalUSD + usd),
+    capitalCADReal: red2(seed.capitalCADReal + cad),
+    inversionistas: seed.inversionistas.map((v,i)=> i===0 ? Object.assign({}, v, {usd: red2(v.usd+usd), cad: red2(v.cad+cad)}) : v),
+    transferencias: seed.transferencias.concat(ap.map(a=>({
+      persona: seed.inversionistas[0].nombre, monto: a.usd||0, aporteId: a.id,
+      concepto: a.motivo + (a.nota ? ' ('+a.nota+')' : '') + (a.fecha ? ' · '+fechaCorta(a.fecha) : '')
+    })))
+  });
+}
+let borrarListo = false;
+function openAporteModal(id){
+  if(!adminMode) return;
+  const a = id ? listaAportes().find(x=>x.id===id) : null;
+  if(id && !a) return;
+  const hoy = new Date();
+  const v = (el,x)=>{ document.getElementById(el).value = x; };
+  document.getElementById('aporteModalTitle').textContent = a ? 'Editar aporte' : 'Agregar aporte';
+  v('aporteId', a ? id : '');
+  v('aporteFecha', a ? (a.fecha||'') : hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0'));
+  v('aporteMotivo', a ? a.motivo : 'Transferencia');
+  v('aporteNota', a ? (a.nota||'') : '');
+  v('aporteCad', a ? a.cad : ''); v('aporteUsd', a ? a.usd : '');
+  borrarListo = false;
+  const b = document.getElementById('btnBorrarAporte');
+  b.style.display = a ? 'block' : 'none'; b.textContent = 'Borrar este aporte';
+  document.getElementById('aporteModalBg').classList.add('open');
+}
+function closeAporteModal(){ document.getElementById('aporteModalBg').classList.remove('open'); }
+async function guardarAporte(){
+  if(!adminMode) return;
+  const val = id => document.getElementById(id).value;
+  let cad = parseMonto(val('aporteCad')), usd = parseMonto(val('aporteUsd'));
+  if(isNaN(cad) || isNaN(usd) || cad < 0 || usd < 0){ showToast('No se entiende el monto. Escribe solo el número, ej: 411.26'); return; }
+  if(!cad && !usd){ showToast('Falta el monto'); return; }
+  if(!val('aporteFecha')){ showToast('Falta la fecha'); return; }
+  if(!cad) cad = usd * TASA_CAMBIO_AUTOS;
+  if(!usd) usd = cad / TASA_CAMBIO_AUTOS;
+  const id = val('aporteId') || ('a'+Date.now());
+  const btn = document.getElementById('btnSaveAporte');
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  try{
+    await db.collection(col()).doc('credito').update({['aportes.'+id]: {
+      fecha: val('aporteFecha'), motivo: val('aporteMotivo'), nota: val('aporteNota').trim(), cad: red2(cad), usd: red2(usd) }});
+    closeAporteModal();
+    if(document.getElementById('transf-list').style.display === 'none') toggleTransferencias();
+    showToast('Aporte guardado');
+  }catch(e){ showToast('Error: '+e.message); }
+  finally{ btn.disabled = false; btn.textContent = 'Guardar'; }
+}
+async function borrarAporte(){
+  const id = document.getElementById('aporteId').value;
+  if(!adminMode || !id) return;
+  if(!borrarListo){ borrarListo = true; document.getElementById('btnBorrarAporte').textContent = '¿Seguro? Toca otra vez para borrar'; return; }
+  try{
+    await db.collection(col()).doc('credito').update({['aportes.'+id]: firebase.firestore.FieldValue.delete()});
+    closeAporteModal();
+    showToast('Aporte borrado');
+  }catch(e){ showToast('Error: '+e.message); }
+}
+
 // ================= TRANSFERENCIAS =================
 function renderTransferencias(){
   if(!resumenData) return;
   const transf = resumenData.transferencias || [];
+  document.getElementById('transf-titulo').textContent = FONDOS[currentFondoId].tituloAportes || 'Detalle de transferencias reales';
   const grupos = {};
   transf.forEach(t=>{ (grupos[t.persona] = grupos[t.persona]||[]).push(t); });
   // Suma por moneda: unas transferencias están en USD y otras en CAD.
@@ -1530,12 +1644,15 @@ function renderTransferencias(){
   Object.keys(grupos).forEach(persona=>{
     const items = grupos[persona];
     html += `<div class="transf-group">
-      <div class="transf-group-title">${persona} — ${items.length} transferencia${items.length>1?'s':''}</div>`;
-    items.forEach(t=>{ html += `<div class="transf-item"><span>${t.moneda||'USD'}</span><span>${fmtC(t.monto)}</span></div>`; });
+      <div class="transf-group-title">${persona} — ${items.length} ${FONDOS[currentFondoId].tituloAportes?'aporte':'transferencia'}${items.length>1?'s':''}</div>`;
+    items.forEach(t=>{ html += `<div class="transf-item" style="gap:12px"><span>${escapeHtml(t.concepto||t.moneda||'USD')}${(adminMode && t.aporteId) ? `<br><button class="btn sm ghost" style="margin-top:6px" onclick="openAporteModal('${t.aporteId}')">Editar</button>` : ''}</span><span style="white-space:nowrap">${fmtC(t.monto)}${t.concepto?' '+(t.moneda||'USD'):''}</span></div>`; });
     html += `<div class="transf-total"><span>Subtotal ${persona}</span><span>${sumaTxt(items)}</span></div></div>`;
   });
   html += `<div class="transf-total" style="font-size:18px;color:#1E293B"><span>TOTAL</span><span>${sumaTxt(transf)}</span></div>`;
   document.getElementById('transf-list').innerHTML = html;
+  const puede = adminMode && !!FONDOS[currentFondoId].aportesEditables && !!creditoData;
+  document.getElementById('aporte-admin').style.display = puede ? 'block' : 'none';
+  document.getElementById('aporte-hoja').innerHTML = puede ? `En la hoja, pestaña <b>Préstamos Capital</b>, la celda <b>D9</b> debe decir <b>${fmt(resumenData.capitalCADReal,2)}</b>.` : '';
 }
 
 document.querySelectorAll('.modal-bg').forEach(m=>{
